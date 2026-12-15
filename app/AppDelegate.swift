@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // keep trying until Accessibility is granted; refresh the status lines
         timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
             Controller.shared.start()
+            HIDWatch.shared.start()          // again until Input Monitoring is given
             Model.shared.refreshStatus()
         }
         if !Model.shared.accessibility || !Model.shared.s.learned { showSettings() }

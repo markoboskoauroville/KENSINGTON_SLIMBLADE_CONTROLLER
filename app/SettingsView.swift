@@ -83,7 +83,7 @@ struct SettingsView: View {
         box(color: m.spacesProblem == nil ? .gray : .red) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Desktop switching").font(.callout.bold())
-                Text("Previous / next desktop press Ctrl + Left and Ctrl + Right, so \"Move left a space\" and \"Move right a space\" must be on in System Settings > Keyboard > Keyboard Shortcuts > Mission Control. You also need at least two desktops (Mission Control, + at the top right).")
+                Text("Previous / next desktop press the shortcuts macOS has for \"Move left a space\" (\(Spaces.words(Spaces.left))) and \"Move right a space\" (\(Spaces.words(Spaces.right))). You also need at least two desktops on that display (Mission Control, + at the top right).")
                     .font(.caption)
                 if let p = m.spacesProblem { Text(p).font(.caption.bold()).foregroundStyle(.red) }
                 else { Text("Those two shortcuts are on.").font(.caption).foregroundStyle(.secondary) }
@@ -116,7 +116,8 @@ struct SlotRow: View {
                 Picker("Action", selection: Binding(get: { m.s.slots[i].action.kind }, set: { m.s.slots[i].action.kind = $0 })) {
                     ForEach(ActionKind.allCases) { Text($0.title).tag($0) }
                 }
-                .labelsHidden().frame(maxWidth: 260)
+                .labelsHidden().frame(maxWidth: 260).disabled(m.s.slots[i].raw == 0)
+                if m.s.slots[i].raw == 0 { Text("the left click: it always clicks").font(.caption).foregroundStyle(.secondary) }
                 Button("Test") { test() }.disabled(m.s.slots[i].action.kind == .none)
             }
             if m.s.slots[i].action.kind == .shortcut {

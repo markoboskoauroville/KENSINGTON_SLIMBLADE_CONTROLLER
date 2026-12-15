@@ -32,22 +32,24 @@ enum Actions {
         e.post(tap: .cghidEventTap)
     }
 
-    static func open(_ path: String) {
+    static func open(_ path: String, _ args: [String] = []) {
         let u = URL(fileURLWithPath: path)
         guard FileManager.default.fileExists(atPath: path) else { return }
-        NSWorkspace.shared.openApplication(at: u, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+        let c = NSWorkspace.OpenConfiguration(); c.arguments = args
+        NSWorkspace.shared.openApplication(at: u, configuration: c, completionHandler: nil)
     }
 
     /// Runs an action once (the press). Middle click is handled by the tap (down and up), see Controller.
     static func run(_ a: ButtonAction) {
-        let arrow: CGEventFlags = [.maskControl, .maskSecondaryFn, .maskNumericPad]
+        let mc = "/System/Applications/Mission Control.app"
         switch a.kind {
         case .none: break
-        case .prevDesktop: key(123, arrow)
-        case .nextDesktop: key(124, arrow)
-        case .missionControl: open("/System/Applications/Mission Control.app")
-        case .appExpose: key(125, arrow)
-        case .showDesktop: key(103, .maskSecondaryFn)
+        case .prevDesktop: if let k = Spaces.key(Spaces.left) { key(k.code, k.flags) }
+        case .nextDesktop: if let k = Spaces.key(Spaces.right) { key(k.code, k.flags) }
+        case .missionControl: open(mc)
+        // Mission Control's own arguments: no keyboard shortcut needed (Marko's F11 and Ctrl+Down are switched off)
+        case .showDesktop: open(mc, ["1"])
+        case .appExpose: open(mc, ["2"])
         case .launchpad:
             if FileManager.default.fileExists(atPath: "/System/Applications/Launchpad.app") { open("/System/Applications/Launchpad.app") }
             else { open("/System/Applications/Apps.app") }

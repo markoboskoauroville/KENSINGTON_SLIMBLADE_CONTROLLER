@@ -60,7 +60,7 @@ let buttonShort = ["lower-left", "upper-left", "upper-right", "lower-right"]
 final class Model: ObservableObject {
     static let shared = Model()
 
-    @Published var s: Config { didSet { if s != oldValue { save() } } }
+    @Published var s: Config { didSet { if s != oldValue { save(); Controller.shared.publish() } } }
     @Published var accessibility = false
     @Published var inputMonitoring = false
     @Published var tapRunning = false
@@ -96,8 +96,8 @@ final class Model: ObservableObject {
     }
 
     func resetDefaults() {
-        let keep = s.enabled
-        s = Config(); s.enabled = keep
+        var c = Config(); c.enabled = s.enabled
+        s = c
         message = "Back to the defaults. The raw button numbers are a guess until you press Learn."
     }
 
@@ -112,7 +112,7 @@ final class Model: ObservableObject {
     func refreshStatus() {
         accessibility = AXIsProcessTrusted()
         inputMonitoring = CGPreflightListenEventAccess()
-        tapRunning = Controller.shared.tap != nil
+        tapRunning = Controller.shared.running
         kensingtonConnected = HIDWatch.shared.connected > 0
         hidOpen = HIDWatch.shared.opened
         spacesProblem = Model.checkSpacesShortcuts()
@@ -131,25 +131,16 @@ final class Model: ObservableObject {
         _ = CGRequestListenEventAccess()
     }
 
-    /// Reads com.apple.symbolichotkeys: 79 = Move left a space, 81 = Move right a space (default Ctrl+Left / Ctrl+Right).
+    /// What is wrong with "Move left / right a space" (nil = fine). The keys themselves are read by Spaces.key, whatever they are.
     static func checkSpacesShortcuts() -> String? {
-        guard let d = CFPreferencesCopyAppValue("AppleSymbolicHotKeys" as CFString, "com.apple.symbolichotkeys" as CFString) as? [String: Any] else { return nil }
-        var bad: [String] = []
-        for (id, name, key) in [("79", "Move left a space", 123), ("81", "Move right a space", 124)] {
-            guard let e = d[id] as? [String: Any] else { continue }
-            if let en = e["enabled"] as? NSNumber, !en.boolValue { bad.append("\"\(name)\" is switched off"); continue }
-            if let v = e["value"] as? [String: Any], let p = v["parameters"] as? [Any], p.count > 1,
-               let code = (p[1] as? NSNumber)?.intValue, code != key {
-                bad.append("\"\(name)\" is set to other keys than Ctrl + arrow")
-            }
-        }
-        return bad.isEmpty ? nil : bad.joined(separator: "; ") + ". Switch it on, with Ctrl + Left / Ctrl + Right, in System Settings > Keyboard > Keyboard Shortcuts > Mission Control."
+        let bad = [(Spaces.left, "Move left a space"), (Spaces.right, "Move right a space")].filter { Spaces.key($0.0) == nil }.map { "\"\($0.1)\"" }
+        return bad.isEmpty ? nil : bad.joined(separator: " and ") + " is switched off. Switch it on in System Settings > Keyboard > Keyboard Shortcuts > Mission Control."
     }
 
     // MARK: learn
 
     func startLearn(_ slot: Int, all: Bool = false) {
-        guard Controller.shared.tap != nil else { message = "Learn needs the mouse tap: switch Accessibility and Input Monitoring on first (status above)."; return }
+        guard Controller.shared.running else { message = "Learn needs the mouse tap: switch Accessibility and Input Monitoring on first (status above)."; return }
         recordingSlot = nil
         learningSlot = slot; learnAll = all
         message = "Press the physical button you call \(slot + 1) (\(buttonShort[slot])) on the trackball. Learning stops after 20 seconds."
@@ -166,6 +157,10 @@ final class Model: ObservableObject {
 
     func learned(raw: Int, kensington: Bool) {
         guard let slot = learningSlot else { return }
+        if HIDWatch.shared.opened && kensingtonConnected && !kensington {
+            message = "That was another mouse (raw button \(raw)). Press the button you call \(slot + 1) (\(buttonShort[slot])) on the trackball."
+            return
+        }
         if let other = s.slots.firstIndex(where: { $0.raw == raw }), other != slot {
             message = "Raw button \(raw) is already button \(other + 1). Press the physical button you call \(slot + 1) (\(buttonShort[slot]))."
             return
