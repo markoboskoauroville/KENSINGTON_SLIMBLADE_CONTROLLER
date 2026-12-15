@@ -1,2 +1,2 @@
-let VERSION = 2
+let VERSION = 3
 let APP_NAME = "Slimblade Controller"

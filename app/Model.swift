@@ -161,12 +161,15 @@ final class Model: ObservableObject {
             message = "That was another mouse (raw button \(raw)). Press the button you call \(slot + 1) (\(buttonShort[slot])) on the trackball."
             return
         }
-        if let other = s.slots.firstIndex(where: { $0.raw == raw }), other != slot {
-            message = "Raw button \(raw) is already button \(other + 1). Press the physical button you call \(slot + 1) (\(buttonShort[slot]))."
+        var c = s
+        switch Learn.assign(c.slots.map { $0.raw }, slot: slot, raw: raw, all: learnAll) {
+        case .taken(let other):
+            message = "You already pressed that one as button \(other + 1). Press the physical button you call \(slot + 1) (\(buttonShort[slot]))."
             return
+        case .raws(let r): for i in r.indices { c.slots[i].raw = r[i] }
         }
-        s.slots[slot].raw = raw
-        s.learned = true
+        c.learned = true
+        s = c
         let who = HIDWatch.shared.opened ? (kensington ? " (the Kensington trackball confirmed)" : " (no Kensington press seen: another mouse?)") : ""
         let all = learnAll
         Controller.shared.learning = nil; learningSlot = nil

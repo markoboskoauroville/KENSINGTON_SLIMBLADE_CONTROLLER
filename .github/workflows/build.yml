@@ -22,6 +22,7 @@ jobs:
           mkdir -p build
           swiftc -O -swift-version 5 -parse-as-library app/TapGuard.swift tests/TapGuardTests.swift -o build/tap_tests && build/tap_tests
           swiftc -O -swift-version 5 -parse-as-library app/Spaces.swift tests/SpacesTests.swift -o build/spaces_tests && build/spaces_tests
+          swiftc -O -swift-version 5 -parse-as-library app/Learn.swift tests/LearnTests.swift -o build/learn_tests && build/learn_tests
       - name: Build
         run: SIGN=- NO_INSTALL=1 ./build.sh
       - name: Pack
